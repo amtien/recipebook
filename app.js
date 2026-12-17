@@ -834,6 +834,7 @@ function renderRecipes() {
           ${recipe.calories ? `<span>${recipe.calories} cal</span>` : ''}
           ${recipe.servings ? `<span>${recipe.servings} servings</span>` : ''}
         </div>
+        <div class="special-equipment">${(recipe.specialEquipment && recipe.specialEquipment.length) ? escapeHtml(recipe.specialEquipment.join(', ')) : '<em>none</em>'}</div>
         <h3 class="card-title">${escapeHtml(recipe.title)}</h3>
         ${(recipe.tags || []).length ? `<div class="card-tags">${(recipe.tags || []).slice(0, 2).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
       </div>
@@ -931,7 +932,10 @@ function renderCategoryManager() {
   const list = document.getElementById('cat-manager-list');
   list.innerHTML = categoryTree.map((p, pi) => `
     <div style="margin-bottom:1rem;padding:0.75rem;background:#faf8f5;border-radius:8px;">
-      <strong>${escapeHtml(p.name)}</strong>
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
+        <input type="text" value="${escapeHtml(p.name)}" data-pi="${pi}" class="edit-parent" style="flex:1;padding:0.4rem 0.5rem;border:1px solid #e8e4df;border-radius:6px;font-weight:600;">
+        <button class="btn small danger del-parent" data-pi="${pi}">Delete</button>
+      </div>
       <div style="margin:0.5rem 0;display:flex;flex-wrap:wrap;gap:0.3rem;">
         ${p.children.map((c, ci) => `<span class="tag">${escapeHtml(c)} <button data-pi="${pi}" data-ci="${ci}" class="del-child" style="border:none;background:none;color:#dc2626;cursor:pointer;">×</button></span>`).join('')}
       </div>
@@ -942,6 +946,24 @@ function renderCategoryManager() {
     </div>
   `).join('');
 
+  list.querySelectorAll('.edit-parent').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const pi = +inp.dataset.pi;
+      const newName = inp.value.trim();
+      if (newName) categoryTree[pi].name = newName;
+      renderFilters();
+    });
+  });
+  list.querySelectorAll('.del-parent').forEach(btn => {
+    btn.onclick = () => {
+      const pi = +btn.dataset.pi;
+      if (confirm('Delete this parent category and all its children?')) {
+        categoryTree.splice(pi, 1);
+        renderCategoryManager();
+        renderFilters();
+      }
+    };
+  });
   list.querySelectorAll('.del-child').forEach(btn => {
     btn.onclick = () => {
       const pi = +btn.dataset.pi, ci = +btn.dataset.ci;
@@ -1279,6 +1301,7 @@ function setupEventListeners() {
   document.getElementById('pantry-btn').addEventListener('click', openPantry);
   document.getElementById('export-btn').addEventListener('click', exportData);
   document.getElementById('load-collection-btn').addEventListener('click', loadFullCollection);
+  document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
   document.getElementById('import-file').addEventListener('change', importData);
   document.getElementById('clear-filters-btn').addEventListener('click', () => {
     currentFilters = { category: null, tags: [], search: '' };
@@ -1431,30 +1454,57 @@ function loadFullCollection() {
 }
 
 function importData(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (data.recipes && Array.isArray(data.recipes)) {
-        if (confirm('This will replace all current recipes. Continue?')) {
-          recipes = data.recipes;
-          if (data.pantry) pantry = data.pantry;
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+
+  let imported = [];
+  let processed = 0;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const text = ev.target.result;
+        let data;
+        // Try JSON first
+        try { data = JSON.parse(text); } catch {}
+        // Support both {recipes: [...]} and raw array
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.recipes) ? data.recipes : null);
+        if (list) {
+          list.forEach(r => {
+            if (r && r.title) {
+              if (!r.id) r.id = generateId();
+              imported.push(r);
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('Failed to parse', file.name, err);
+      }
+      processed++;
+      if (processed === files.length) {
+        if (imported.length === 0) {
+          alert('No valid recipes found in the selected file(s).');
+        } else {
+          const mode = confirm(`Found ${imported.length} recipes.\n\nOK = Add to existing collection\nCancel = Replace entire collection`);
+          if (mode) {
+            // Merge, skip duplicates by title
+            const existingTitles = new Set(recipes.map(r => r.title.toLowerCase()));
+            const newOnes = imported.filter(r => !existingTitles.has(r.title.toLowerCase()));
+            recipes = recipes.concat(newOnes);
+            alert(`Added ${newOnes.length} new recipes (${imported.length - newOnes.length} duplicates skipped).`);
+          } else {
+            recipes = imported;
+            alert(`Replaced collection with ${imported.length} recipes.`);
+          }
           saveData();
-          savePantry();
           renderFilters();
           renderRecipes();
-          alert('Import successful!');
         }
-      } else {
-        alert('Invalid backup file.');
       }
-    } catch (err) {
-      alert('Error reading file: ' + err.message);
-    }
-  };
-  reader.readAsText(file);
+    };
+    reader.readAsText(file);
+  });
   e.target.value = '';
 }
 

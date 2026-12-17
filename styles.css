@@ -204,11 +204,21 @@ h1 {
   margin-bottom: 0.5rem;
 }
 
-.card-tags { display: flex; gap: 0.4rem; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
 .tag {
   font-size: 0.7rem;
   color: var(--text-muted);
   letter-spacing: 0.03em;
+  background: var(--border-light);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.special-equipment {
+  font-size: 0.75rem;
+  color: #9A9A9A;
+  font-style: italic;
+  margin-bottom: 0.35rem;
 }
 
 .empty-state {
