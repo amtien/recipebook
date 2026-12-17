@@ -15,8 +15,8 @@
         <input type="text" id="search-input" placeholder="Search recipes, ingredients, tags..." aria-label="Search recipes">
         <button id="add-recipe-btn" class="btn primary">+ Add Recipe</button>
         <button id="pantry-btn" class="btn">Pantry</button>
-        <button id="export-btn" class="btn">Export</button>
-        <button id="load-collection-btn" class="btn">Load Collection</button>
+        <button id="export-btn" class="btn">Export JSON</button>
+        <button id="export-pdf-btn" class="btn">Export PDF</button>
         <button id="import-btn" class="btn">Import</button>
         <input type="file" id="import-file" accept=".json,.txt,.csv" multiple hidden>
       </div>
@@ -67,7 +67,9 @@
         <div class="form-row">
           <div class="form-group">
             <label for="category">Category</label>
-            <input type="text" id="category" placeholder="e.g. Dinner, Dessert, Breakfast">
+            <select id="category">
+              <option value="">Select category...</option>
+            </select>
           </div>
           <div class="form-group">
             <label for="servings">Servings</label>
@@ -101,10 +103,17 @@
         </div>
         
         <div class="form-group">
-          <label>
-            <input type="checkbox" id="calorie-tracking"> Track calories per ingredient
+          <label>Track calories per ingredient</label>
+          <label class="toggle">
+            <input type="checkbox" id="calorie-tracking">
+            <span class="slider"></span>
           </label>
           <small style="color:#718096;display:block;margin-top:0.25rem;">When enabled, enter calories for each ingredient and the site will calculate total and per-serving calories.</small>
+        </div>
+        
+        <div class="form-group">
+          <label for="special-equipment">Special Equipment</label>
+          <input type="text" id="special-equipment" placeholder="e.g. waffle iron, springform pan">
         </div>
         
         <div class="form-group">
@@ -166,6 +175,29 @@
       </div>
     </div>
   </div>
+
+  <!-- Export Options Modal -->
+  <div id="export-modal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>Export Recipes</h2>
+      <p style="margin-bottom:1rem;color:var(--text-secondary);">Choose what to export:</p>
+      <div class="form-group">
+        <label><input type="radio" name="export-scope" value="all" checked> Full collection</label>
+      </div>
+      <div class="form-group">
+        <label><input type="radio" name="export-scope" value="selected"> Selected categories</label>
+      </div>
+      <div id="export-category-list" style="max-height:240px;overflow-y:auto;margin:0.5rem 0 1rem;padding:0.5rem;background:var(--surface-alt);border-radius:8px;display:none;">
+      </div>
+      <div class="form-actions">
+        <button id="confirm-export-json" class="btn primary">Export JSON</button>
+        <button id="confirm-export-pdf" class="btn">Export PDF</button>
+        <button class="btn cancel-modal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="pantry-modal" class="modal hidden">
     <div class="modal-content">
       <span class="close-modal">&times;</span>

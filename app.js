@@ -816,7 +816,11 @@ function renderRecipes() {
 
   if (filtered.length === 0) {
     grid.innerHTML = '';
-    empty.classList.remove('hidden');
+    if (currentFilters.search || currentFilters.category || currentFilters.tags.length) {
+      empty.classList.remove('hidden');
+    } else {
+      empty.classList.add('hidden');
+    }
     return;
   }
   empty.classList.add('hidden');
@@ -834,7 +838,6 @@ function renderRecipes() {
           ${recipe.calories ? `<span>${recipe.calories} cal</span>` : ''}
           ${recipe.servings ? `<span>${recipe.servings} servings</span>` : ''}
         </div>
-        <div class="special-equipment">${(recipe.specialEquipment && recipe.specialEquipment.length) ? escapeHtml(recipe.specialEquipment.join(', ')) : '<em>none</em>'}</div>
         <h3 class="card-title">${escapeHtml(recipe.title)}</h3>
         ${(recipe.tags || []).length ? `<div class="card-tags">${(recipe.tags || []).slice(0, 2).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
       </div>
@@ -1056,6 +1059,8 @@ function openDetail(id) {
     </div>
     ${(recipe.tags || []).length ? `<div style="margin-bottom:1.25rem;display:flex;flex-wrap:wrap;gap:0.4rem;">${recipe.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     
+    ${recipe.specialEquipment && recipe.specialEquipment.length ? `<h3 style="margin:1.25rem 0 0.75rem;font-size:1.15rem;">Special Equipment</h3><p style="color:var(--text-secondary);">${escapeHtml(Array.isArray(recipe.specialEquipment) ? recipe.specialEquipment.join(', ') : recipe.specialEquipment)}</p>` : ''}
+    
     <h3 style="margin:1.25rem 0 0.75rem;font-size:1.15rem;">Ingredients</h3>
     <ul class="ingredients-list">
       ${(recipe.ingredients || []).map(ing => `
@@ -1093,6 +1098,24 @@ function openDetail(id) {
 }
 
 // Form handling
+function populateCategoryDropdown(selected = '') {
+  const sel = document.getElementById('category');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Select category...</option>';
+  categoryTree.forEach(parent => {
+    const optGroup = document.createElement('optgroup');
+    optGroup.label = parent.name;
+    parent.children.forEach(child => {
+      const opt = document.createElement('option');
+      opt.value = child;
+      opt.textContent = child;
+      if (child === selected) opt.selected = true;
+      optGroup.appendChild(opt);
+    });
+    sel.appendChild(optGroup);
+  });
+}
+
 function openRecipeForm(id = null) {
   editingId = id;
   const modal = document.getElementById('recipe-modal');
@@ -1106,6 +1129,7 @@ function openRecipeForm(id = null) {
   document.getElementById('remove-photo-btn').classList.add('hidden');
 
   const calTracking = document.getElementById('calorie-tracking');
+  const equipInput = document.getElementById('special-equipment');
 
   if (id) {
     const recipe = recipes.find(r => r.id === id);
@@ -1113,7 +1137,7 @@ function openRecipeForm(id = null) {
     title.textContent = 'Edit Recipe';
     document.getElementById('recipe-id').value = id;
     document.getElementById('title').value = recipe.title || '';
-    document.getElementById('category').value = recipe.category || '';
+    populateCategoryDropdown(recipe.category || '');
     document.getElementById('servings').value = recipe.servings || 4;
     document.getElementById('calories').value = recipe.calories || '';
     document.getElementById('source').value = recipe.source || '';
@@ -1122,8 +1146,8 @@ function openRecipeForm(id = null) {
     document.getElementById('cook-time').value = recipe.cookTime || '';
     document.getElementById('instructions').value = recipe.instructions || '';
     document.getElementById('notes').value = recipe.notes || '';
+    if (equipInput) equipInput.value = Array.isArray(recipe.specialEquipment) ? recipe.specialEquipment.join(', ') : (recipe.specialEquipment || '');
     
-    // Auto-enable calorie tracking if any ingredient has calories or top-level calories exist
     const hasCalData = (recipe.ingredients || []).some(ing => ing.calories) || recipe.calories;
     calTracking.checked = hasCalData;
     
@@ -1134,8 +1158,10 @@ function openRecipeForm(id = null) {
     }
   } else {
     title.textContent = 'Add Recipe';
+    populateCategoryDropdown();
     calTracking.checked = false;
-    addIngredientRow(); // Start with one empty row
+    if (equipInput) equipInput.value = '';
+    addIngredientRow();
   }
 
   toggleCalorieUI(calTracking.checked);
@@ -1299,7 +1325,13 @@ function setupEventListeners() {
   // Buttons
   document.getElementById('add-recipe-btn').addEventListener('click', () => openRecipeForm());
   document.getElementById('pantry-btn').addEventListener('click', openPantry);
-  document.getElementById('export-btn').addEventListener('click', exportData);
+  document.querySelectorAll('input[name="export-scope"]').forEach(r => {
+    r.addEventListener('change', () => {
+      document.getElementById('export-category-list').style.display = r.value === 'selected' && r.checked ? 'block' : 'none';
+    });
+  });
+  document.getElementById('confirm-export-json').addEventListener('click', () => { pendingExportType = 'json'; doExport(); });
+  document.getElementById('confirm-export-pdf').addEventListener('click', () => { pendingExportType = 'pdf'; doExport(); });
   document.getElementById('load-collection-btn').addEventListener('click', loadFullCollection);
   document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
   document.getElementById('import-file').addEventListener('change', importData);
@@ -1386,6 +1418,7 @@ function saveRecipe(e) {
     ingredients: collectIngredients(),
     instructions: document.getElementById('instructions').value.trim(),
     notes: document.getElementById('notes').value.trim(),
+    specialEquipment: document.getElementById('special-equipment')?.value.split(',').map(s => s.trim()).filter(Boolean) || [],
     photo: currentPhoto || '',
     createdAt: editingId ? (recipes.find(r => r.id === editingId)?.createdAt || Date.now()) : Date.now(),
     updatedAt: Date.now()
@@ -1426,15 +1459,78 @@ function addPantryIngredient() {
   }
 }
 
+let pendingExportType = null;
+
+function openExportModal(type) {
+  pendingExportType = type;
+  const modal = document.getElementById('export-modal');
+  const list = document.getElementById('export-category-list');
+  list.innerHTML = categoryTree.map(parent => `
+    <label style="display:block;margin:0.4rem 0;font-weight:500;">
+      <input type="checkbox" class="export-parent" data-parent="${escapeHtml(parent.name)}" checked> ${escapeHtml(parent.name)}
+    </label>
+    ${parent.children.map(child => `
+      <label style="display:block;margin:0.2rem 0 0.2rem 1.25rem;font-weight:400;font-size:0.9rem;">
+        <input type="checkbox" class="export-child" data-parent="${escapeHtml(parent.name)}" data-child="${escapeHtml(child)}" checked> ${escapeHtml(child)}
+      </label>
+    `).join('')}
+  `).join('');
+  list.style.display = 'none';
+  document.querySelector('input[name="export-scope"][value="all"]').checked = true;
+  modal.classList.remove('hidden');
+}
+
+function getSelectedExportRecipes() {
+  const scope = document.querySelector('input[name="export-scope"]:checked')?.value;
+  if (scope === 'all') return recipes;
+  const selected = new Set();
+  document.querySelectorAll('.export-child:checked').forEach(cb => selected.add(cb.dataset.child));
+  document.querySelectorAll('.export-parent:checked').forEach(cb => selected.add(cb.dataset.parent));
+  return recipes.filter(r => selected.has(r.category));
+}
+
 function exportData() {
-  const data = { recipes, pantry, exportedAt: new Date().toISOString() };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `recipe-book-backup-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  openExportModal('json');
+}
+
+function exportPDF() {
+  openExportModal('pdf');
+}
+
+function doExport() {
+  const toExport = getSelectedExportRecipes();
+  if (!toExport.length) { alert('No recipes match the selected categories.'); return; }
+  if (pendingExportType === 'json') {
+    const data = { recipes: toExport, pantry, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `recipe-book-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } else {
+    const printWindow = window.open('', '_blank');
+    const html = `<!DOCTYPE html><html><head><title>Recipe Book</title>
+      <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:2rem;color:#1a1a1a;}
+      h1{font-family:Georgia,serif;font-size:2rem;margin-bottom:2rem;}
+      .recipe{page-break-inside:avoid;margin-bottom:2.5rem;padding-bottom:1.5rem;border-bottom:1px solid #eee;}
+      h2{font-family:Georgia,serif;font-size:1.4rem;margin-bottom:0.5rem;}
+      .meta{font-size:0.85rem;color:#666;margin-bottom:0.75rem;}
+      ul{margin:0.5rem 0 1rem 1.25rem;}p{margin:0.4rem 0;line-height:1.6;}</style></head><body>
+      <h1>Recipe Book</h1>
+      ${toExport.map(r => `<div class="recipe"><h2>${escapeHtml(r.title)}</h2>
+        <div class="meta">${[r.category, r.servings ? r.servings+' servings':'', r.calories ? r.calories+' cal':''].filter(Boolean).join(' · ')}</div>
+        ${r.specialEquipment && r.specialEquipment.length ? `<p><strong>Special Equipment:</strong> ${escapeHtml(Array.isArray(r.specialEquipment)?r.specialEquipment.join(', '):r.specialEquipment)}</p>` : ''}
+        <p><strong>Ingredients</strong></p><ul>${(r.ingredients||[]).map(i=>`<li>${i.quantity||''} ${i.unit||''} ${escapeHtml(i.ingredient)}</li>`).join('')}</ul>
+        <p><strong>Instructions</strong></p>${(r.instructions||'').split('\n').map(l=>l.trim()?`<p>${escapeHtml(l)}</p>`:'').join('')}
+        ${r.notes?`<p><strong>Notes:</strong> ${escapeHtml(r.notes)}</p>`:''}</div>`).join('')}
+      </body></html>`;
+    printWindow.document.write(html);
+    printWindow.document.close();
+    setTimeout(() => printWindow.print(), 300);
+  }
+  document.getElementById('export-modal').classList.add('hidden');
 }
 
 function loadFullCollection() {

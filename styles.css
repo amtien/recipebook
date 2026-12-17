@@ -138,14 +138,70 @@ h1 {
 .cat-children { margin: 0.25rem 0 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
 
 .filter-chip {
+  display: inline-block;
   font-size: 0.8rem;
   color: var(--text-secondary);
   cursor: pointer;
-  padding: 0.2rem 0;
-  background: none;
-  border: none;
+  padding: 0.25rem 0.6rem;
+  background: var(--border-light);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  margin: 0.15rem 0.25rem 0.15rem 0;
+  white-space: nowrap;
 }
-.filter-chip:hover, .filter-chip.active { color: var(--accent); }
+.filter-chip:hover, .filter-chip.active { 
+  background: var(--accent); 
+  color: #fff; 
+  border-color: var(--accent); 
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #ccc;
+  border-radius: 24px;
+  transition: 0.2s;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.toggle input:checked + .slider { background: var(--accent); }
+.toggle input:checked + .slider:before { transform: translateX(20px); }
+
+/* Warmer palette accents */
+:root {
+  --bg: #F7F5F2;
+  --surface: #FFFFFF;
+  --surface-alt: #F0EDE8;
+  --text: #1A1A1A;
+  --text-secondary: #5C5C5C;
+  --text-muted: #8A8A8A;
+  --accent: #C45C26;
+  --accent-light: #F5EDE8;
+  --border: #E5E1D8;
+  --border-light: #F0EDE6;
+  --sage: #E8EDE4;
+  --gold: #E8D5A3;
+}
 
 /* Recipe grid */
 .recipe-grid {
@@ -335,3 +391,10 @@ h1 {
   .form-row { grid-template-columns: 1fr; }
   header { padding: 1rem 1.5rem; }
 }
+
+.pantry-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.pantry-item { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; background: var(--sage); border-radius: 999px; font-size: 0.85rem; }
+.pantry-item button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; }
+.pantry-input { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+.pantry-input input { flex: 1; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
+
