@@ -814,16 +814,16 @@ function renderRecipes() {
     return true;
   });
 
-  if (filtered.length === 0) {
+  if (filtered.length === 0 && (currentFilters.search || currentFilters.category || currentFilters.tags.length)) {
     grid.innerHTML = '';
-    if (currentFilters.search || currentFilters.category || currentFilters.tags.length) {
-      empty.classList.remove('hidden');
-    } else {
-      empty.classList.add('hidden');
-    }
+    empty.classList.remove('hidden');
     return;
   }
   empty.classList.add('hidden');
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    return;
+  }
 
   grid.innerHTML = filtered.map(recipe => `
     <article class="recipe-card" data-id="${recipe.id}">
@@ -864,10 +864,10 @@ function renderFilters() {
   const treeEl = document.getElementById('category-tree');
   treeEl.innerHTML = categoryTree.map(parent => `
     <div class="cat-parent">
-      <div class="cat-parent-label ${currentFilters.category === parent.name ? 'active' : ''}" data-cat="${escapeHtml(parent.name)}">
-        ${escapeHtml(parent.name)}
+      <div class="cat-parent-label" data-parent="${escapeHtml(parent.name)}">
+        <span class="expand-icon">+</span> ${escapeHtml(parent.name)}
       </div>
-      <div class="cat-children">
+      <div class="cat-children" style="display:none;">
         ${parent.children.map(child => `
           <span class="filter-chip ${currentFilters.category === child ? 'active' : ''}" data-category="${escapeHtml(child)}">${escapeHtml(child)}</span>
         `).join('')}
@@ -875,20 +875,29 @@ function renderFilters() {
     </div>
   `).join('') || '<p style="color:#adb5bd;font-size:0.85rem;">No categories defined</p>';
 
-  // Flat tags
   const tagContainer = document.getElementById('tag-filters');
   tagContainer.innerHTML = '<h4>Tags <button id="manage-tags-btn" class="btn small" style="float:right;padding:0.2rem 0.5rem;font-size:0.75rem;">Manage</button></h4>' + 
     (allTags.length ? allTags.map(t => 
       `<span class="filter-chip ${currentFilters.tags.includes(t) ? 'active' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`
     ).join('') : '<p style="color:#adb5bd;font-size:0.85rem;">No tags yet</p>');
 
-  // Re-bind events
   document.getElementById('manage-tags-btn')?.addEventListener('click', openTagManager);
   document.getElementById('manage-categories-btn')?.addEventListener('click', openCategoryManager);
 
-  treeEl.querySelectorAll('.cat-parent-label, .filter-chip[data-category]').forEach(el => {
-    el.addEventListener('click', () => {
-      const cat = el.dataset.cat || el.dataset.category;
+  treeEl.querySelectorAll('.cat-parent-label').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const children = el.nextElementSibling;
+      const icon = el.querySelector('.expand-icon');
+      const isOpen = children.style.display !== 'none';
+      children.style.display = isOpen ? 'none' : 'block';
+      icon.textContent = isOpen ? '+' : '–';
+    });
+  });
+  treeEl.querySelectorAll('.filter-chip[data-category]').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cat = chip.dataset.category;
       currentFilters.category = currentFilters.category === cat ? null : cat;
       renderFilters();
       renderRecipes();
@@ -1325,7 +1334,10 @@ function setupEventListeners() {
   // Buttons
   document.getElementById('add-recipe-btn').addEventListener('click', () => openRecipeForm());
   document.getElementById('pantry-btn').addEventListener('click', openPantry);
-  document.querySelectorAll('input[name="export-scope"]').forEach(r => {
+  document.getElementById('export-btn').addEventListener('click', exportData);
+  document.getElementById('export-pdf-btn').addEventListener('click', exportPDF);
+  document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change', importData);
     r.addEventListener('change', () => {
       document.getElementById('export-category-list').style.display = r.value === 'selected' && r.checked ? 'block' : 'none';
     });
@@ -1348,6 +1360,11 @@ function setupEventListeners() {
   document.getElementById('calorie-tracking').addEventListener('change', (e) => {
     toggleCalorieUI(e.target.checked);
     if (e.target.checked) updateCalorieCalculation();
+  });
+  // Also bind click on the slider itself for reliability
+  document.querySelector('.toggle')?.addEventListener('click', () => {
+    const cb = document.getElementById('calorie-tracking');
+    setTimeout(() => toggleCalorieUI(cb.checked), 0);
   });
   document.getElementById('photo').addEventListener('change', handlePhotoUpload);
   document.getElementById('remove-photo-btn').addEventListener('click', () => {
