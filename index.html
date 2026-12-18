@@ -157,7 +157,7 @@
         <!-- Dynamic detail -->
       </div>
       <div class="detail-actions">
-        <button id="edit-recipe-btn" class="btn">Edit</button>
+        <button id="edit-recipe-btn" class="btn" onclick="if(viewingId){document.getElementById('detail-modal').classList.add('hidden');openRecipeForm(viewingId);}">Edit</button>
         <button id="delete-recipe-btn" class="btn danger">Delete</button>
         <button class="btn cancel-modal" onclick="document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden'))">Close</button>
       </div>

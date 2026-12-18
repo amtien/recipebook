@@ -1091,6 +1091,15 @@ function openDetail(id) {
 
   document.getElementById('detail-modal').classList.remove('hidden');
 
+  // Re-bind edit button for this specific recipe
+  const editBtn = document.getElementById('edit-recipe-btn');
+  if (editBtn) {
+    editBtn.onclick = () => {
+      document.getElementById('detail-modal').classList.add('hidden');
+      openRecipeForm(id);
+    };
+  }
+
   // Servings scaler in detail view
   const detailServings = document.getElementById('detail-servings');
   if (detailServings) {
