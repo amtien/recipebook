@@ -1338,6 +1338,9 @@ function setupEventListeners() {
   document.getElementById('export-pdf-btn').addEventListener('click', exportPDF);
   document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
   document.getElementById('import-file').addEventListener('change', importData);
+
+  // Export scope radio buttons
+  document.querySelectorAll('input[name="export-scope"]').forEach(r => {
     r.addEventListener('change', () => {
       document.getElementById('export-category-list').style.display = r.value === 'selected' && r.checked ? 'block' : 'none';
     });
