@@ -1390,14 +1390,22 @@ function setupEventListeners() {
     if (e.key === 'Enter') addPantryIngredient();
   });
 
-  // Close modals (event delegation for reliability)
+  // Close modals - robust event delegation + Escape key
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.close-modal') || e.target.closest('.cancel-modal')) {
+    const closeBtn = e.target.closest('.close-modal, .cancel-modal');
+    if (closeBtn) {
+      e.preventDefault();
+      e.stopPropagation();
       document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+      return;
     }
-    // Backdrop click
     if (e.target.classList.contains('modal')) {
       e.target.classList.add('hidden');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
     }
   });
 }

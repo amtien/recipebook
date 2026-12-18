@@ -310,20 +310,22 @@ h1 {
 .modal-content.large { max-width: 860px; }
 .close-modal {
   position: absolute;
-  top: 1rem;
-  right: 1.25rem;
-  font-size: 1.6rem;
+  top: 0.75rem;
+  right: 0.75rem;
+  font-size: 1.75rem;
+  line-height: 1;
   background: none;
   border: none;
   cursor: pointer;
   color: var(--text-muted);
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  z-index: 10;
+  z-index: 50;
+  pointer-events: auto;
 }
 .close-modal:hover { background: var(--border-light); color: var(--text); }
 
