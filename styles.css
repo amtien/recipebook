@@ -132,9 +132,7 @@ h1 {
   align-items: center;
   gap: 0.4rem;
 }
-.cat-parent-label::before { content: "+"; font-size: 0.8rem; color: var(--text-muted); }
 .cat-parent-label.active { color: var(--text); font-weight: 500; }
-.cat-parent-label.active::before { content: "–"; }
 .cat-children { margin: 0.25rem 0 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
 
 .filter-chip {
